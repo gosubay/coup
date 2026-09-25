@@ -26,7 +26,10 @@ from coup.solver import Solver, policy_stats          # noqa: E402
 from coup import exploit as X                         # noqa: E402
 from coup import export as E                          # noqa: E402
 from coup.game import (new_game, PHASE_ACTION, PHASE_RESPOND,   # noqa: E402
-                       PHASE_BLOCK_RESP, PHASE_DISCARD, PHASE_EXCHANGE)
+                       PHASE_BLOCK_RESP, PHASE_DISCARD, PHASE_EXCHANGE,
+                       unpack_key, ACTION_NAMES, CARD_NAMES, COUP,
+                       ASSASSINATE, TAX, STEAL, EXCHANGE, INCOME,
+                       FOREIGN_AID)
 
 PHASES = {"action": PHASE_ACTION, "respond": PHASE_RESPOND,
           "answer-block": PHASE_BLOCK_RESP, "discard": PHASE_DISCARD,
@@ -228,6 +231,54 @@ def cmd_query(a):
         print(f"  {label:<24} {p:6.1%}  {'#' * int(round(p * 40))}")
 
 
+_MIX_ORDER = (COUP, ASSASSINATE, TAX, STEAL, EXCHANGE, INCOME, FOREIGN_AID)
+
+
+def cmd_mix(a):
+    """Aggregate the start-of-turn mix over every infoset with a given coin count.
+
+    `query` answers one exact situation; this answers the question behind the
+    situation -- across every hand, every claim history and every deck state the
+    solve ever saw at N coins, how often does it actually Coup? A single number
+    per row, so a degenerate "always Coup" is impossible to hide.
+    """
+    s = Solver.load(a.solve)
+    pol = s.average_strategy()
+    coins = tuple(int(c) for c in a.coins.split(","))
+    card = None if not a.split_card else E.parse_cards(a.split_card)[0]
+
+    agg = {}
+    for key, (legal, probs) in pol.items():
+        d = unpack_key(key)
+        if d["phase"] != PHASE_ACTION or d["my_coins"] not in coins:
+            continue
+        has = None if card is None else (card in d["hand"])
+        g = agg.setdefault((d["my_coins"], has, d["opp_lives"]), [{}, 0])
+        g[1] += 1
+        for act, pr in zip(legal, probs):
+            g[0][act] = g[0].get(act, 0.0) + pr
+
+    if not agg:
+        print("no action-phase infosets at those coin counts")
+        return
+
+    print(f"{a.solve}: t={s.t:,}, {len(s.nodes):,} infosets")
+    print("start-of-turn mix, averaged over every infoset in the row. Coup is "
+          "legal at 7\nand mandatory at 10, so a 100% Coup row at 10+ is the "
+          "rule, not the policy.\n")
+    label = "" if card is None else f"{CARD_NAMES[card]}?".rjust(11)
+    head = (f"{'coins':>5}{label}{'opp inf':>9}{'nodes':>8}  "
+            + "".join(f"{ACTION_NAMES[x]:>12}" for x in _MIX_ORDER))
+    print(head)
+    print("-" * len(head))
+    for k in sorted(agg, key=lambda t: (t[0], t[1] is True, t[2])):
+        m, n = agg[k]
+        c, has, ol = k
+        cells = "".join(f"{m.get(x, 0.0) / n:>11.1%} " for x in _MIX_ORDER)
+        hc = "" if has is None else ("yes" if has else "no").rjust(11)
+        print(f"{c:>5}{hc}{ol:>9}{n:>8,}  {cells}")
+
+
 def cmd_export(a):
     s = Solver.load(a.solve)
     n = E.export_csv(s.average_strategy(), a.csv,
@@ -310,6 +361,15 @@ def main():
     p.add_argument("--vs", default="", help="the action you are responding to")
     p.add_argument("--pool", default="", help="your 4-card pool for exchange-keep")
     p.set_defaults(fn=cmd_query)
+
+    p = sub.add_parser("mix", help="aggregate start-of-turn mix by coin count")
+    p.add_argument("--solve", required=True)
+    p.add_argument("--coins", default="7,8,9",
+                   help="comma-separated coin counts to report")
+    p.add_argument("--split-card", default="assassin",
+                   help="also split each row by whether you hold this card; "
+                        "empty to skip the split")
+    p.set_defaults(fn=cmd_mix)
 
     p = sub.add_parser("export")
     p.add_argument("--solve", required=True)

@@ -206,6 +206,15 @@ def main():
     p.add_argument("--pool", default="")
     p.set_defaults(fn=cmd_query)
 
+    p = sub.add_parser("mix", help="aggregate start-of-turn mix by coin count")
+    p.add_argument("--solve", required=True)
+    p.add_argument("--coins", default="7,8,9",
+                   help="comma-separated coin counts to report")
+    p.add_argument("--split-card", default="assassin",
+                   help="also split each row by whether you hold this card; "
+                        "empty to skip the split")
+    p.set_defaults(fn=cmd_mix)
+
     p = sub.add_parser("export")
     p.add_argument("--solve", required=True)
     p.add_argument("--csv", required=True)
