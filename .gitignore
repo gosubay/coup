@@ -1,0 +1,4 @@
+solves/
+*.pkl
+*.pkl.tmp
+__pycache__/
