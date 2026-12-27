@@ -422,7 +422,7 @@ def match(a, b, games, seed=0, max_plies=coup.MAX_PLIES):
 
 
 def best_response(policy, iterations, seed=1, max_plies=coup.MAX_PLIES,
-                  games=2000, report_every=0):
+                  games=2000, report_every=0, workers=1):
     """Lower bound on how exploitable `policy` (key -> probs) is.
 
     Trains a fresh responder against the frozen policy with the same sampler,
@@ -431,6 +431,6 @@ def best_response(policy, iterations, seed=1, max_plies=coup.MAX_PLIES,
     """
     br = Solver(seed=seed, max_plies=max_plies)
     br.frozen = policy
-    br.run(iterations, report_every=report_every)
+    br.run(iterations, report_every=report_every, workers=workers, batch=2000)
     return match(TablePolicy(br.current_policy()), TablePolicy(policy), games,
                  seed=seed, max_plies=max_plies)

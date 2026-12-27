@@ -100,6 +100,34 @@ falls below 0.03 and the game value lands within 0.01 of −1/18.
 
 `tools/analyze_cfr.py` reads the old solve's format, not this one.
 
+## Measured so far
+
+One run with the defaults: 4 cores, CPython 3.11, 1.5M iterations, about
+1,240 iterations per second, 20 minutes in total. Scores are mean payoff in
+[−1, 1] from 2,000 games per checkpoint (±0.04).
+
+| iterations | infosets | vs random | vs HonestBot |
+|---:|---:|---:|---:|
+| 108k | 233k | +0.650 | −0.401 |
+| 300k | 330k | +0.645 | −0.161 |
+| 600k | 394k | +0.662 | −0.021 |
+| 900k | 426k | +0.661 | +0.056 |
+| 1.2M | 449k | +0.665 | +0.047 |
+| 1.5M | 465k | +0.685 | +0.115 |
+
+Final `eval`, 4,000 games each:
+- The average strategy wins 81.6% against random and 55.5% against HonestBot.
+- A best response trained for 300k iterations wins 55.5% against it, so
+  exploitability is at least 0.079.
+- The current strategy beats the average strategy 59.4% to 40.6%, so the
+  average is still catching up.
+
+**That run is not converged.** The tree is still growing (465k infosets and
+rising), and the opening chart still has unsettled rows. Treat 1.5M iterations
+as a working baseline. Plan on tens of millions of iterations, which is a few
+hours on a 4-core machine, and keep training until two things flatten: the
+`exploit` bound, and the gap between the average and current strategies.
+
 ## Files
 
 | file | |

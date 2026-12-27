@@ -101,7 +101,7 @@ def cmd_exploit(args):
     print(f"training a best response for {args.iterations:,} iterations ...")
     r = best_response(policy, args.iterations, seed=args.seed,
                       max_plies=s.max_plies, games=args.games,
-                      report_every=args.report_every)
+                      report_every=args.report_every, workers=args.workers)
     print(f"  responder vs solve: {_pct(r, args.games)}")
     print(f"  exploitability >= {max(r['score'] - r['ci'], 0.0):.3f} "
           f"(payoff units, 95% lower bound; 0 = unexploitable)")
@@ -203,6 +203,7 @@ def main(argv=None):
     p.add_argument("--games", type=int, default=4000)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--report-every", type=int, default=0)
+    p.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     p.set_defaults(fn=cmd_exploit)
 
     p = sub.add_parser("opening", help="opening policy for all 15 hands")
