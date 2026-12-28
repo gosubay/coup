@@ -102,9 +102,10 @@ falls below 0.03 and the game value lands within 0.01 of −1/18.
 
 ## Measured so far
 
-One run with the defaults: 4 cores, CPython 3.11, 1.5M iterations, about
-1,240 iterations per second, 20 minutes in total. Scores are mean payoff in
-[−1, 1] from 2,000 games per checkpoint (±0.04).
+The defaults on 4 cores under CPython 3.11, at about 1,150–1,240 iterations per
+second. The first 1.5M iterations took 20 minutes. Resuming to 9M brought the
+total to 130 minutes. Scores are mean payoff in [−1, 1]. Each checkpoint plays
+2,000 games, so each score carries ±0.04.
 
 | iterations | infosets | vs random | vs HonestBot |
 |---:|---:|---:|---:|
@@ -112,21 +113,42 @@ One run with the defaults: 4 cores, CPython 3.11, 1.5M iterations, about
 | 300k | 330k | +0.645 | −0.161 |
 | 600k | 394k | +0.662 | −0.021 |
 | 900k | 426k | +0.661 | +0.056 |
-| 1.2M | 449k | +0.665 | +0.047 |
 | 1.5M | 465k | +0.685 | +0.115 |
+| 3.0M | 508k | +0.634 | +0.151 |
+| 4.5M | 531k | +0.638 | +0.139 |
+| 6.0M | 548k | +0.667 | +0.100 |
+| 7.5M | 560k | +0.663 | +0.129 |
+| 9.0M | 568k | +0.663 | +0.127 |
 
-Final `eval`, 4,000 games each:
-- The average strategy wins 81.6% against random and 55.5% against HonestBot.
-- A best response trained for 300k iterations wins 55.5% against it, so
-  exploitability is at least 0.079.
-- The current strategy beats the average strategy 59.4% to 40.6%, so the
-  average is still catching up.
+Final `eval` and `exploit`, 4,000 games each:
 
-**That run is not converged.** The tree is still growing (465k infosets and
-rising), and the opening chart still has unsettled rows. Treat 1.5M iterations
-as a working baseline. Plan on tens of millions of iterations, which is a few
-hours on a 4-core machine, and keep training until two things flatten: the
-`exploit` bound, and the gap between the average and current strategies.
+| measure | 1.5M | 9M |
+|---|---:|---:|
+| average strategy vs random | 81.6% wins | 81.8% wins |
+| average strategy vs HonestBot | 55.5% wins, +0.111 | 58.0% wins, +0.160 |
+| 300k-iteration best response vs the solve | +0.110 | +0.059 |
+| exploitability, 95% lower bound | ≥ 0.079 | ≥ 0.028 |
+| average vs current strategy | −0.188 | −0.120 |
+| unseen infosets met in eval | 165 | 10 |
+
+Neither benchmark bot tracks convergence any more. The score against random
+has been flat since the start. The score against HonestBot stopped rising at
+about 2M iterations. A Nash strategy does not try to maximise its score
+against a fixed bot.
+
+The measures that are still moving are the `exploit` bound (which more than
+halved from 1.5M to 9M) and the gap between the average and current
+strategies (which narrowed). **The 9M solve is still not converged.** The
+tree is still growing, at about 3k new infosets per 500k iterations, and
+the opening chart has mixed rows that may still be settling. The cheap way
+to continue is to resume in further chunks:
+
+```
+python3 -m solver train --resume --out solves/coup.pkl --iterations 10000000
+```
+
+Re-run `exploit` after each chunk. When that bound stops falling, more
+training buys little.
 
 ## Files
 
